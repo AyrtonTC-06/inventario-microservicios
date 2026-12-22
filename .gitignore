@@ -1,0 +1,14 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Build
+target/
+
+# Sistema operativo
+Thumbs.db
+.DS_Store
+
+# Variables de entorno / secretos
+.env
