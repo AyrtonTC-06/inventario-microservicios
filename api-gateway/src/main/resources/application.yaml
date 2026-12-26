@@ -7,6 +7,7 @@ spring:
     gateway:
       server:
         webflux:
+          trusted-proxies: 127\.0\.0\.1|0:0:0:0:0:0:0:1|::1
           routes:
             - id: producto-service
               uri: lb://producto-service
@@ -16,6 +17,10 @@ spring:
               uri: lb://inventario-service
               predicates:
                 - Path=/api/inventario/**
+            - id: movimiento-service
+              uri: lb://movimiento-service
+              predicates:
+                - Path=/api/movimientos/**
 
 eureka:
   client:
