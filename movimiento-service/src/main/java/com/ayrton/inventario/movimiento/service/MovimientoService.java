@@ -18,6 +18,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 
 @Slf4j
 @Service
@@ -31,6 +33,7 @@ public class MovimientoService {
     private final MovimientoMapper movimientoMapper;
     private final ProductoClient productoClient;
     private final InventarioClient inventarioClient;
+    private final CircuitBreakerRegistry circuitBreakerRegistry;
 
     public Page<MovimientoResponse> listarPorProducto(Long productoId, Pageable pageable) {
         return movimientoRepository.findByProductoId(productoId, pageable)
@@ -51,13 +54,18 @@ public class MovimientoService {
         // Paso 2: registrar el movimiento como PENDIENTE (commit inmediato)
         Movimiento movimiento = movimientoRepository.save(movimientoMapper.toEntity(request));
 
-        // Paso 3: aplicar el cambio de stock en inventario-service
+        // Paso 3: aplicar el cambio de stock, protegido por el circuit breaker
         try {
-            aplicarEnInventario(movimiento);
+            circuitBreakerRegistry.circuitBreaker("inventario")
+                    .executeRunnable(() -> aplicarEnInventario(movimiento));
             movimiento.completar();
         } catch (FeignException.NotFound | FeignException.Conflict e) {
             // Rechazo de negocio: no existe inventario o el stock es insuficiente
             movimiento.fallar(recortar(e.contentUTF8()));
+        } catch (CallNotPermittedException e) {
+            // Circuito ABIERTO: ni siquiera intentamos llamar
+            log.warn("Circuito abierto: no se llama a inventario-service (movimiento {})", movimiento.getId());
+            movimiento.fallar("inventario-service no disponible temporalmente (circuito abierto)");
         } catch (FeignException e) {
             // Problema técnico: inventario caído, timeout, error 500...
             log.error("Error llamando a inventario-service para el movimiento {}", movimiento.getId(), e);
