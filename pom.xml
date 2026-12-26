@@ -13,6 +13,7 @@
     <modules>
         <module>producto-service</module>
         <module>eureka-server</module>
+        <module>api-gateway</module>
         <!-- aquí iremos agregando: inventario-service, api-gateway, etc. -->
     </modules>
 </project>
