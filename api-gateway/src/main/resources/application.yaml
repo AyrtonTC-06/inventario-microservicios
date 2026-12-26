@@ -12,6 +12,11 @@ spring:
               uri: lb://producto-service
               predicates:
                 - Path=/api/productos/**,/api/categorias/**
+            - id: inventario-service
+              uri: lb://inventario-service
+              predicates:
+                - Path=/api/inventario/**
+
 eureka:
   client:
     service-url:

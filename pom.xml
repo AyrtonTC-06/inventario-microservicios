@@ -14,6 +14,7 @@
         <module>producto-service</module>
         <module>eureka-server</module>
         <module>api-gateway</module>
-        <!-- aquí iremos agregando: inventario-service, api-gateway, etc. -->
+        <module>inventario-service</module>
+        <!-- aquí iremos agregando: movimiento-service etc. -->
     </modules>
 </project>
